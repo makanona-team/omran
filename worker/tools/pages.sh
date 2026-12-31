@@ -11,7 +11,7 @@ if [ "$(jq -r .success <<<"$R")" != true ]; then
   # إن كان الاسم محجوزاً تعطي Cloudflare اسماً مشابهاً. لا نريده: نحذف المشروع الفارغ الذي أنشأناه للتو ونتوقف
   if [ "$S" != "$NAME.pages.dev" ]; then curl -s -X DELETE -H "$H" "$API/$NAME" >/dev/null; echo "::error::الاسم $NAME محجوز، والمعروض $S"; exit 1; fi
 fi
-echo "العنوان: $(jq -r .result.subdomain <<<"$R")"
+echo "العنوان: $(jq -r .result.subdomain <<<"$R")"; [ "${1:-}" != reserve ] || exit 0
 rm -rf ./dist; mkdir dist; cp -r ../pub/. dist/; rm -rf ./dist/l ./dist/w; cp _worker.js dist/
 echo '{"version":1,"include":["/*"],"exclude":["/m/*","/a/*","/icon.png","/app/sw.js"]}' > dist/_routes.json
 npx -y wrangler@3 pages deploy dist --project-name "$NAME" --branch main --commit-message deploy --commit-dirty=true

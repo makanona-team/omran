@@ -52,6 +52,9 @@ jobs:
           PUB=$(curl -s --max-time 20 "$(jq -r '.api // empty' ../bootstrap.json)/config" | jq -r '.latestName // empty' || true)
           node tools/web.js "$PUB"
           # العنوان العام أولاً: إن تعذّر حجزه نتوقف قبل أن يوجَّه إليه أحد
+          bash tools/pages.sh reserve
+          # أول مرة فقط: الصفحة ترتبط بالسيرفر، فيجب أن يوجد قبلها. بعد ذلك الصفحة أولاً لأن السيرفر يشير إلى ملفاتها
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/omran" | jq -e .success >/dev/null || npx -y wrangler@3 deploy
           bash tools/pages.sh
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
