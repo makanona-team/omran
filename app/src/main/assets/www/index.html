@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" ><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورشة العمران</title>
+<link rel="stylesheet" href="style.css">
+<script>try{const t=JSON.parse(localStorage.getItem('theme')||'"auto"');document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head><body>
+<div id="front"><div id="up" hidden></div><div class="bar"><b id="ttl"><svg class="lg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9h14v12M5 15h14M9.700 9v12M14.300 9v12M8 9V5M16 9V5"/></svg> ورشة العمران</b><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><span id="role" class="pill ok"></span><span class="dt" id="date"></span></div></div>
+<div id="mach" hidden>
+<canvas id="gl" aria-label="مبنى قيد البناء"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header><div class="bar"><b>🧊 المبنى 3D</b><button id="pause" class="ib"><span>⏸️</span>إيقاف</button><button id="q3" class="ib"><span>✨</span>عالية</button><button id="bare" class="ib" aria-pressed="false"><span>👁️</span>إخفاء</button></div><nav id="nav" aria-label="مراحل البناء"></nav></header>
+<div id="deck"></div>
+<main id="steps"></main>
+</div>
+<main id="view" hidden></main>
+<nav id="tabs" aria-label="الأقسام"><a href="#home"><span>🏠</span>الرئيسية</a><a href="#saved"><span>💾</span>المحفوظات</a><a href="#more"><span>☰</span>المزيد</a></nav>
+<script src="trap.js"></script>
+<script src="later.js"></script>
+<script src="msym.js"></script>
+<script src="news.js"></script>
+<script src="calc.js"></script>
+<script src="conc.js"></script>
+<script src="meta.js"></script>
+<script src="advice.js"></script>
+<script src="extras.js"></script>
+<script src="icons.js"></script>
+<script src="appicon.js"></script>
+<script src="app.js"></script>
+<script src="auto.js"></script>
+<script src="remind.js"></script>
+<script src="tour.js"></script>
+<script src="fleet.js"></script>
+<script src="admin.js"></script>
+<script>App.start()</script>
+</body></html>

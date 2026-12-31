@@ -1,0 +1,92 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'cert.txt', '.github/workflows/worker.yml', 'app/src/main/assets/www/**', 'app/build.gradle']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: worker, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+      CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
+      K: '${{ secrets.APP_SECRET }}'
+      GH_TOKEN: '${{ github.token }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # وسوم الإصدارات لنسخة المتصفح
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node tests/worker.test.mjs && node tests/db.test.mjs && node tests/fresh.test.mjs
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$K" ]; then echo "::error::أضف الأسرار CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و APP_SECRET"; exit 1; fi
+      # الاسم الفرعي للحساب وبصمة التوقيع يُكتبان هنا، لا في الكود
+      - name: Address
+        run: |
+          R=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"); SUB=$(jq -r '.result.subdomain // empty' <<<"$R")
+          [ -n "$SUB" ] || { echo "::error::لم يُقرأ الاسم الفرعي للحساب. تأكد من CLOUDFLARE_ACCOUNT_ID ومن صلاحية Workers Scripts: Edit. $(jq -c .errors <<<"$R")"; exit 1; }
+          if grep -qiE 'feras|gmail|mail' <<<"$SUB"; then echo "::error::الاسم الفرعي $SUB فيه اسم أو بريد شخصي. غيّره من Workers & Pages قبل أول نشر"; exit 1; fi
+          sed -i "s/__SUB__/$SUB/" worker/wrangler.toml
+          if [ -f cert.txt ]; then sed -i "s/__CERT__/$(tr -d '[:space:]' < cert.txt)/" worker/src/index.js; else echo "::warning::بصمة التوقيع غير موجودة بعد. تُضاف بعد أول بناء"; fi
+      - name: Database
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"; H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          R=$(curl -s -H "$H" "$API?name=omran-db"); [ "$(jq -r .success <<<"$R")" = true ] || { echo "::error::مفتاح Cloudflare لا يصل إلى D1. أضف له D1: Edit. $(jq -c .errors <<<"$R")"; exit 1; }
+          DB=$(jq -r '.result[]? | select(.name=="omran-db") | .uuid' <<<"$R")
+          if [ -z "$DB" ]; then R=$(curl -s -X POST -H "$H" -H 'content-type: application/json' -d '{"name":"omran-db","primary_location_hint":"eeur"}' "$API"); DB=$(jq -r '.result.uuid // empty' <<<"$R"); fi
+          [ -n "$DB" ] || { echo "::error::تعذّر إنشاء القاعدة: $(jq -c .errors <<<"$R")"; exit 1; }
+          jq -Rs '{sql:.}' worker/schema.sql | curl -s -X POST -H "$H" -H 'content-type: application/json' --data @- "$API/$DB/query" | jq -e .success
+          sed -i "s/__DB_ID__/$DB/" worker/wrangler.toml
+      - name: Deploy
+        working-directory: worker
+        run: |
+          set -o pipefail
+          PUB=$(curl -s --max-time 20 "$(jq -r '.api // empty' ../bootstrap.json)/config" | jq -r '.latestName // empty' || true)
+          node tools/web.js "$PUB"
+          # العنوان العام أولاً: إن تعذّر حجزه نتوقف قبل أن يوجَّه إليه أحد
+          bash tools/pages.sh
+          npx -y wrangler@3 deploy 2>&1 | tee out.txt
+          printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
+          [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
+          echo "URL=$URL" >> "$GITHUB_ENV"; echo "### السيرفر: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save bootstrap.json
+        run: |
+          echo "{\"api\":\"$URL\"}" > bootstrap.json
+          git config user.name github-actions; git config user.email actions@github.com
+          git add bootstrap.json
+          git diff --cached --quiet || { git commit -m "bootstrap: $URL"; git checkout -- worker; for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done; }
+      # إن سبق البناءُ السيرفرَ، نسجّل الإصدار الحالي الآن
+      - name: Register current release
+        run: |
+          VN=$(grep -oP "versionName '\K[^']+" app/build.gradle); VC=$(grep -oP 'versionCode \K\d+' app/build.gradle)
+          gh release view "v$VN" >/dev/null 2>&1 || exit 0
+          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md --rawfile dev DEVNOTES.md '{code:$code,name:$name,notes:$notes,dev:$dev}' > rel.json
+          sleep 8; curl -sf -X POST -H "x-key: $K" -H "content-type: application/json" --data @rel.json "$URL/admin/api/build" || echo "::warning::سجّل الإصدار بإعادة تشغيل Deploy server"
+      # العنوان الجديد يحتاج دقائق أول مرة. /app/ يحوّل إلى صفحة التحميل ما دام لا إصدار منشور
+      - name: Check link page
+        run: |
+          check() { ok=1
+          curl -sf "$URL/config" | jq -e '.share' || ok=0
+          curl -sf "$URL/.well-known/assetlinks.json" | jq -e '.[0].target.package_name' || ok=0
+          if [ -f cert.txt ]; then curl -sf "$URL/.well-known/assetlinks.json" | jq -e '.[0].target.sha256_cert_fingerprints[0]' || ok=0; fi
+          curl -sfo /dev/null -w 'icon %{http_code}\n' "$URL/icon.png" || ok=0
+          HOME_=$(grep -oP '^HOME = "\K[^"]+' worker/wrangler.toml)
+          curl -so /dev/null -w 'old→ %{http_code} %{redirect_url}\n' "$URL/"
+          for p in / /fb /privacy /app/ /config /icon.png /m/i180.png /app/sw.js /.well-known/assetlinks.json /app/m.json; do c=$(curl -s -A bot -o /dev/null -w '%{http_code}' "$HOME_$p"); echo "new $p $c"; [ "$c" = 200 ] || { [ "$p" = /app/ ] && [ "$c" = 302 ]; } || ok=0; done
+          curl -s -A bot "$HOME_/" | grep -q 'data-st=' || { ok=0; echo "العنوان الجديد لا يعرض صفحة التحميل"; }
+          B2=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); curl -sfo /dev/null "$HOME_/a/$B2/app.js" || { ok=0; echo "ملفات نسخة المتصفح ناقصة على العنوان الجديد"; }
+          curl -s -r 100-199 -o /dev/null -D - "$HOME_/apk" | grep -iE '^HTTP|content-disp|content-range|location' || true
+          curl -sL -A bot "$URL/" | grep -q 'data-st=' || { ok=0; echo "صفحة التحميل لا تفتح"; }
+          B=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); echo "نسخة المتصفح $B"; curl -sfo /dev/null "$URL/a/$B/files.json" || ok=0; curl -sfo /dev/null "$URL/a/$B/app.js" || ok=0
+          curl -so /dev/null -w 'app %{http_code}\n' "$URL/app/"
+          [ $ok = 1 ]; }
+          for i in $(seq 1 12); do sleep 20; echo "— محاولة $i"; check && exit 0; done; echo "::error::صفحة الرابط لا تعمل كما يجب"; exit 1

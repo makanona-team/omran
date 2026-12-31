@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+*.jks
+node_modules/
+.wrangler/
+__pycache__/
+worker/pub/w/
+worker/pub/a/
+worker/pub/l/
+worker/pub/_headers
+worker/pages/dist/

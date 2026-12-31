@@ -1,0 +1,4 @@
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="photos" /><exclude domain="sharedpref" path="omran.xml" /></cloud-backup>
+    <device-transfer><exclude domain="sharedpref" path="omran.xml" /></device-transfer>
+</data-extraction-rules>

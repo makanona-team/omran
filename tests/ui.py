@@ -1,0 +1,49 @@
+# فحص الواجهة في متصفح: python3 tests/ui.py <مجلد الصور> [العرض] [dark]
+import sys,os,json
+from playwright.sync_api import sync_playwright
+out=sys.argv[1]; W=int(sys.argv[2]) if len(sys.argv)>2 else 390; dark=len(sys.argv)>3; os.makedirs(out,exist_ok=True)
+U='file://'+os.path.abspath(os.path.join(os.path.dirname(__file__),'../app/src/main/assets/www/index.html')); CH='/usr/bin/google-chrome'
+CFG=json.dumps({'now':0,'minVersion':0,'switches':{},'latestVersion':1,'latestName':'0.1','announcements':[{'id':'a1','title':'أهلاً','body':'نص','ts':1.79e12}]},ensure_ascii=False)
+MOCK="window.calls=[];window.CFG="+CFG+""";window.Native=new Proxy({info:()=>JSON.stringify({vc:1,vn:"0.1",night:matchMedia("(prefers-color-scheme:dark)").matches}),config:()=>JSON.stringify(CFG),batteryOk:()=>false,notifOk:()=>true,isAdmin:()=>false,autoState:()=>'{"can":true,"ok":1}',remind:()=>'{"model":"Xiaomi Redmi"}',kept:()=>''},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});"""
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CH if os.path.exists(CH) else None); c=b.new_context(viewport={'width':W,'height':800},color_scheme='dark' if dark else 'light',reduced_motion='reduce',has_touch=True,is_mobile=True,device_scale_factor=1.5)
+    c.add_init_script(MOCK); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text)); pg.goto(U); pg.wait_for_timeout(700)
+    def shot(n,full=True):
+        w=pg.evaluate('document.documentElement.scrollWidth')
+        if w>W: errs.append(f'عرض زائد {n}: {w}')
+        pg.screenshot(path=f'{out}/{n}.png',full_page=full)
+    def nav(h): pg.evaluate('h=>{location.hash=h}',h); pg.wait_for_timeout(300)
+    def big(): return pg.inner_text('#res .big strong').split()[0]
+    # الترحيب ثم الشرح
+    assert pg.is_visible('#dlg #pn'); shot('00welcome',False); assert pg.locator('[data-ws]').count()==5; pg.fill('#pn','أحمد'); pg.click('[data-ws=civ]'); pg.click('#dlg .go'); pg.wait_for_timeout(900); assert pg.is_visible('#tour'); shot('01tour',False); pg.click('[data-tr=never]'); pg.wait_for_timeout(200)
+    assert 'مرحباً أحمد' in pg.inner_text('#hi') and pg.locator('#cts a').count()==1 and pg.inner_text('#unread')=='1'; shot('02home'); t=pg.inner_text('body'); assert not any(x in t for x in ('تحدي اليوم','القاموس','قريباً','3D','undefined','NaN')),t
+    pg.fill('#q','خرسانة'); assert pg.locator('#ls a[href="#t-conc"]').count()==1; pg.fill('#q','')
+    for h in ('quiz','road','dict','fix','forms','scene','qz-day','l-rev','fx-a'): nav(h); assert pg.evaluate('location.hash')=='#home',h
+    # الأداة
+    nav('c-qty'); shot('03cat'); pg.click('a[href="#t-conc"]'); pg.wait_for_timeout(900)
+    if pg.is_visible('#tour'): shot('04tour-tool',False); pg.click('[data-tr=never]'); pg.wait_for_timeout(200)
+    assert big()=='18.9' and 'حساب نهائي' in pg.inner_text('.lvl') and '3 خلاطات' in pg.inner_text('#res'); shot('05conc')
+    for ty in ('foot','col','cir','beam','strip','wall'):
+        pg.select_option('#f-ty',ty); pg.wait_for_timeout(120); assert pg.locator('#form .fg').first.locator('label').count()<=6; pg.locator('#r3').screenshot(path=f'{out}/06-{ty}.png'); assert pg.evaluate("[...document.querySelectorAll('#pic svg text')].every(t=>{const a=t.getBBox(),v=t.ownerSVGElement.viewBox.baseVal;return a.x>=0&&a.x+a.width<=v.width&&a.y>=0&&a.y+a.height<=v.height})"),ty
+    # أشكال متطرفة: الأرقام داخل الرسم
+    for ty,o in (('beam',{'a':20,'b':200,'L':3}),('col',{'a':120,'b':20,'H':12.75}),('wall',{'L':250.5,'H':2.75,'t':25}),('slab',{'L':3,'W':100.25,'t':12.5}),('cir',{'D':250,'H':1.25}),('cir',{'D':30,'H':14.5})):
+        pg.select_option('#f-ty',ty); [pg.fill(f'#f-{k}',str(v)) for k,v in o.items()]; pg.wait_for_timeout(60); assert pg.evaluate("[...document.querySelectorAll('#pic svg text')].every(t=>{const a=t.getBBox(),v=t.ownerSVGElement.viewBox.baseVal;return a.x>=0&&a.x+a.width<=v.width&&a.y>=0&&a.y+a.height<=v.height})"),(ty,o); pg.locator('#r3').screenshot(path=f'{out}/07-{ty}{len(o)}-{list(o.values())[0]}.png')
+    # خطأ ثم إصلاح
+    pg.select_option('#f-ty','slab'); pg.fill('#f-L',''); assert 'أدخل رقماً' in pg.inner_text('#form') and pg.is_disabled('#sv'); pg.fill('#f-L','12'); pg.fill('#f-W','10'); pg.fill('#f-t','15'); assert big()=='18.9'
+    # الطلبية
+    pg.click('#ad1'); pg.wait_for_timeout(300); assert big()=='18.9' and pg.locator('.bag .kv').count()==1 and pg.input_value('#f-n')=='0'; pg.click('#ad1'); assert pg.locator('.bag .kv').count()==1
+    pg.select_option('#f-ty','col'); [pg.fill(f'#f-{k}',v) for k,v in (('a','30'),('b','60'),('H','3'),('n','16'))]; pg.wait_for_timeout(100); assert big()=='27.97',big(); shot('08bag'); pg.reload(); pg.wait_for_timeout(700); assert pg.locator('.bag .kv').count()==1 and big()=='27.97'
+    if pg.is_visible('#tour'): pg.click('[data-tr=never]')
+    pg.click('#od'); pg.wait_for_timeout(300); assert 'بيتون جاهز' in pg.inner_text('.sheet') and '28 m³' in pg.inner_text('.sheet'); shot('09order'); pg.evaluate('App.back()'); pg.wait_for_timeout(300); assert pg.locator('.bag .kv').count()==1
+    pg.click('#rp'); pg.wait_for_timeout(300); x=pg.inner_text('.sheet'); assert 'عنصر مضاف 1' in x and 'درجة الحساب: حساب نهائي' in x and 'فراس' not in x; shot('10report'); pg.evaluate('App.back()'); pg.wait_for_timeout(300)
+    # الحفظ في مشروع والعودة
+    pg.click('#sv'); pg.fill('#pj','بناء 1'); pg.click('#dlg .go'); nav('saved'); assert 'بناء 1' in pg.inner_text('#view'); shot('11saved'); nav('p-'+'بناء 1'); shot('12prj'); pg.click('[data-o]'); pg.wait_for_timeout(300); assert big()=='27.97'; nav('pr-'+'بناء 1'); assert 'تقرير المشروع' in pg.inner_text('.sheet'); shot('13prjrep')
+    nav('t-conc'); pg.click('[data-bag]'); assert pg.locator('.bag').count()==0; pg.click('#cm'); pg.fill('#f-n','10'); assert 'مقارنة' in pg.inner_text('#cmp'); pg.click('[data-cm=end]'); pg.click('#sh'); assert pg.evaluate("calls.some(c=>c[0]=='share'&&c[1].includes('ورشة العمران')&&!/[<>]/.test(c[1]))")
+    # الرأي
+    pg.click('[data-fb="0"]'); shot('14why',False); pg.click('[data-w="1"]'); pg.wait_for_timeout(300); assert pg.evaluate('location.hash')=='#msg' and 'تنقصها' in pg.input_value('#mx'); shot('15msg'); nav('t-conc'); assert 'شكراً' in pg.inner_text('#fbk'); u=pg.evaluate("JSON.parse(localStorage.use)"); assert u['dn_conc']==1 and u['why_1']==1
+    # الصفحات
+    for h in ('news','more','privacy','remind'): nav(h); shot('16'+h); x=pg.inner_text('#view'); assert not any(q in x for q in ('مسابق','نقاط','دروس','undefined','3D')),(h,x)
+    # تحديث إجباري وبسيط وإيقاف أداة
+    nav('home'); pg.evaluate("CFG.latestVersion=2;CFG.latestName='0.2';App.onNative('config',JSON.stringify(CFG))"); assert 'متوفر 0.2' in pg.inner_text('#up'); shot('17update',False); pg.evaluate("CFG.switches={tool_conc:false};App.onNative('config',JSON.stringify(CFG))"); nav('t-conc'); assert 'متوقفة مؤقتاً' in pg.inner_text('#view'); nav('home'); assert pg.locator('#cts a').count()==0
+    pg.evaluate("CFG.minVersion=2;App.onNative('config',JSON.stringify(CFG))"); assert 'يلزم تحديث' in pg.inner_text('#dlg'); shot('18forced',False); b.close()
+print('أخطاء:',errs); sys.exit(1 if errs else 0)

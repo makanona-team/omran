@@ -1,0 +1,23 @@
+name = "omran"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[triggers]
+crons = []
+
+# القاعدة الوحيدة. رقمها يُكتب عند النشر
+[[d1_databases]]
+binding = "DB"
+database_name = "omran-db"
+database_id = "__DB_ID__"
+
+# أيقونة صفحة الرابط وملفات نسخة المتصفح. تُصنع عند النشر
+[assets]
+directory = "./pub"
+binding = "ASSETS"
+
+# HOME العنوان الذي يراه الناس (مشروع Pages في worker/pages)، و OLD عنوان السيرفر نفسه الذي تتصل به التطبيقات. __SUB__ يُقرأ من الحساب عند النشر
+[vars]
+HOME = "https://omran-team.pages.dev"
+OLD = "https://omran.__SUB__.workers.dev"
