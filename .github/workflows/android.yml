@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Calculation tests
-        run: node tests/conc.test.js && node tests/tools.test.js && node tests/diag.test.js && node tests/forms.test.js && node tests/learn.test.js && node tests/guard.test.js
+        run: node tests/conc.test.js && node tests/tools.test.js && node tests/diag.test.js && node tests/forms.test.js && node tests/learn.test.js && node tests/quiz.test.js && node tests/daily.test.js && node tests/guard.test.js
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4

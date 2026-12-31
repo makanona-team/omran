@@ -50,6 +50,7 @@ jobs:
         run: |
           set -o pipefail
           PUB=$(curl -s --max-time 20 "$(jq -r '.api // empty' ../bootstrap.json)/config" | jq -r '.latestName // empty' || true)
+          node tools/questions.js
           node tools/web.js "$PUB"
           # العنوان العام أولاً: إن تعذّر حجزه نتوقف قبل أن يوجَّه إليه أحد
           bash tools/pages.sh reserve
