@@ -60,12 +60,12 @@ const conc = {
     steps.push(['مع الهدر', 'V = V · (1 + w)', `${fmt(net)} × ${fmt(1 + v.w / 100)} = ${fmt(V)} m³`], ['عدد الخلاطات، مقرّباً للأعلى', 'N = V / C', `${fmt(V)} / ${fmt(v.cap)} = ${fmt(V / v.cap, 3)} → ${tr.n}`], ['الوزن', `W = V · ${RHO} / 1000`, `${fmt(net)} × ${RHO} / 1000 = ${fmt(W)} t`], ['الإسمنت إن خلطت في الموقع', 'N = V · c / m', `${fmt(V)} × ${fmt(v.ce)} / ${fmt(v.bg)} = ${fmt(V * v.ce / v.bg)} → ${sacks}`]);
     return {
       main: [['الكمية المطلوبة', fmt(V), 'm³', 'big'], [B.length ? 'الحجم الصافي للكل' : 'الحجم الصافي', fmt(net), 'm³'], ['الوزن', fmt(W), 'طن'], ['إسمنت إن خلطت في الموقع', fmt(sacks), `${bags(sacks)} (${fmt(v.bg)} كغ)`]],
-      verdict: ['info', trucks(tr, v.cap)], warn: [], steps, note: `الوزن على كثافة ${RHO} كغ/م³ للبيتون المسلح، ومن الحجم الصافي بلا هدر.`, svg: draw(v),
+      verdict: ['info', trucks(tr, v.cap)], warn: [], next: [['mix', 'مكوّنات الخلطة في الموقع', { V: +Math.min(1e5, Math.max(.001, V)).toPrecision(4), ce: Math.min(600, Math.max(100, v.ce)) }]], steps, note: `الوزن على كثافة ${RHO} كغ/م³ للبيتون المسلح، ومن الحجم الصافي بلا هدر.`, svg: draw(v),
       raw: { V, net, here, one, tr, order, sacks, W, load, nb: B.length },
     };
   },
 };
 // ما يُضاف إلى الطلبية من العنصر الحالي
 conc.item = (v, r) => ({ n: `${EL[v.ty][0]}${v.n > 1 ? ` × ${fmt(v.n)}` : ''}`, d: EL[v.ty][3](v), V: +r.raw.here.toPrecision(8) });
-conc._ = { EL, split, trucks }; C.tools.push(conc); if (typeof module !== 'undefined') module.exports = C;
+conc._ = { EL, split, trucks }; Object.assign(C._h, { box, cyl, bags, up, wpm: d => PI / 4 * d * d * 1e-6 * 7850 }); C.tools.push(conc); if (typeof module !== 'undefined') module.exports = C;
 })(this);

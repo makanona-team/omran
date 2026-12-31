@@ -5,7 +5,9 @@ const apk = (name) => `https://github.com/${REPO}/releases/download/v${name}/omr
 const LABELS = {
   telemetry: 'استقبال الإحصائيات والأعطال', advice: 'تفسير النتائج والنصائح', feedback: 'هل أفادتك النتيجة؟', contact: 'راسلنا', remind: 'الإشعارات والتذكير', welcome: 'شاشة الترحيب', tour: 'الفقاعات التعليمية', autosave: 'الحفظ التلقائي',
   view3d: 'العرض ثلاثي الأبعاد', diag: 'تشخيص المشاكل', photos: 'الصور التوضيحية', rank: 'ترتيب المتسابقين', foryou: 'لك اليوم', session: 'جلسة اليوم', forms: 'نماذج الاستلام', dict: 'القاموس', road: 'مسار التعلم', quiz: 'المسابقة', link: 'رابط التحدي',
-  tool_conc: 'كمية البيتون',
+  tool_conc: 'كمية البيتون', tool_rebar: 'وزن الحديد', tool_block: 'البلوك', tool_plast: 'الطينة', tool_tile: 'البلاط', tool_paint: 'الدهان', tool_dig: 'الحفر والردم', tool_mix: 'خلطة بالعيار',
+  tool_lap: 'تراكب الحديد', tool_cover: 'التغطية', tool_ties: 'الأساور', tool_strike: 'فك القالب', tool_cubes: 'نتائج المكعبات',
+  tool_stair: 'الدرج', tool_ramp: 'المنحدر', tool_room: 'الغرفة والأثاث', tool_park: 'المواقف', tool_area: 'مساحات البناء',
 };
 const DAY = 86400, DAYMS = 864e5;
 const CHMAX = 90, MINP = 3, Z7 = [-1, -1, -1, -1, -1, -1, -1]; // تحدي اليوم 90 نقطة، ولا تظهر المراكز قبل 3 مشاركين

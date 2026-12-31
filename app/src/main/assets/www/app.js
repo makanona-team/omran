@@ -13,7 +13,9 @@ const tools = [...C.tools], byId = id => tools.find(t => t.id === id);
 const OLD = {}; // أسماء أصوات الإصدارات السابقة
 // أقسام القائمة: القسم يظهر عندما تكتمل أدواته فقط
 const CATS = [
-  { id: 'qty', i: '📦', n: 'الكميات والمواد', d: 'بيتون وحديد وبلوك وبلاط ودهان', t: ['conc'] },
+  { id: 'qty', i: '📦', n: 'الكميات والمواد', d: 'بيتون وحديد وبلوك وبلاط ودهان', t: ['conc', 'rebar', 'block', 'plast', 'tile', 'paint', 'dig', 'mix'] },
+  { id: 'rc', i: '🛠️', n: 'البيتون في الموقع', d: 'تراكب وتغطية وأساور وفك القالب', t: ['lap', 'cover', 'ties', 'strike', 'cubes'] },
+  { id: 'arch', i: '📐', n: 'المعماري', d: 'أدراج ومنحدرات وغرف ومواقف', t: ['stair', 'ramp', 'room', 'park', 'area'] },
 ];
 const catOf = id => CATS.find(c => c.t.includes(id)) || CATS[0];
 const date = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(t || Date.now()));
@@ -58,7 +60,7 @@ const adOpen = (a, i) => `<div class="ad ${a.l}"><b>${ICO[a.l]} ${a.t}</b>${adBo
 // الأحمر والأصفر مفتوحان (3 على الأكثر)، ثم الحلول، ثم الباقي سطراً سطراً
 const advHtml = (t, r) => { const L = cur.ads = advice(t, r), hot = L.filter(a => a.l === 'bad' || a.l === 'warn'), top = hot.slice(0, 3), rest = L.filter(a => !top.includes(a)), ix = a => L.indexOf(a); cur.fx = [...(r.next || []).filter(n => n[0] === t.id).map(n => ({ label: n[1], set: n[2] }))]; if (!cur.fx.length) cur.fx = C.fixes(t, cur.v, r).map(f => ({ ...f, label: '🔧 أصلحها لي، ' + f.label }));
   return [top.map(a => adOpen(a, ix(a))).join('') + cur.fx.map((f, i) => `<button class="fixb" data-fx="${i}">${f.label}</button>`).join(''), (rest.length ? `<details id="why" ${store.get('why', true) ? 'open' : ''}><summary>🧭 ماذا تعني النتيجة؟ <small class="s">(${rest.length})</small></summary>${rest.map(a => adRow(a, ix(a))).join('')}</details>` : '')]; };
-const ST = { ok: '✅ مناسب', warn: '⚠️ انتبه', bad: '⛔ غير مناسب' }, NOST = ['conc']; // حالة الرقم الأساسي
+const ST = { ok: '✅ مناسب', warn: '⚠️ انتبه', bad: '⛔ غير مناسب' }, NOST = ['conc', 'rebar', 'block', 'plast', 'tile', 'paint', 'dig', 'mix', 'park']; // حالة الرقم الأساسي
 const resHtml = (r, t) => { // [الرسم، النتيجة والحكم، بقية النتائج، الشروحات]
   if (r.errs) return ['', '<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '', '']; if (r.error) return ['', `<p class="v bad">${esc(r.error)}</p>`, '', ''];
   const big = r.main.filter(m => (m[3] || '').startsWith('big')), small = r.main.filter(m => !(m[3] || '').startsWith('big')), [hot, why] = advHtml(t, r);

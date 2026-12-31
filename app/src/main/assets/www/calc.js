@@ -56,6 +56,7 @@ const inputs = (tool, raw) => { const out = [], lab = (g, x) => (g.o.find(o => S
     if (f.t === 'sel') { out.push([f.l, lab(f, raw[f.k]), true]); return; }
     if (f.t === 'list') { raw[f.k].forEach((r, i) => out.push([`${f.add} ${i + 1}`, f.f.filter(g => !(g.notFirst && !i)).map(g => g.t === 'sel' ? lab(g, r[g.k]) : `\u2066${num(r[g.k])}${g.u ? ' ' + g.u : ''}\u2069`).join('، '), true])); return; }
     const k = ukOf(f), q = unitF(f, raw), x = num(raw[f.k]), u = f.u || ''; out.push([f.l, q === 1 ? `${x} ${u}`.trim() : `${x} ${raw[f.k + '~']} = ${fmt(x * q)} ${UK[k][0][0]}`, false]); }); return out; };
-const api = { inputs, _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [], run, defaults, fmt, num, UK, ukOf, bagOf, LV: { g: 'حساب نهائي', y: 'حساب أولي، يؤكده المهندس الدارس' }, _: {} };
+const ltr = s => `\u2066${s}\u2069`, pl = (n, few, many) => n % 100 >= 3 && n % 100 <= 10 ? few : many;
+const api = { inputs, _h: { ltr, pl, fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [], run, defaults, fmt, num, UK, ukOf, bagOf, LV: { g: 'حساب نهائي', y: 'حساب أولي، يؤكده المهندس الدارس' }, _: {} };
 if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);
