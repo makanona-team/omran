@@ -275,3 +275,6 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 .ct{fill:#c9ced6;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}.cl3{fill:#a4abb6;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}.cr3{fill:#8d949e;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}.dl2{stroke:var(--blue);stroke-width:1.5;fill:none}.dc2{fill:var(--blue)}svg text.dn{fill:var(--blue);font-weight:700;font-size:15px}
 svg.lg{display:inline-block;width:26px;height:26px;vertical-align:-5px;color:var(--blue)}
 .secs:empty{display:none}
+/* ===== 0.4: القاموس ===== */
+.c2.hw{stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.den2{margin:-4px 0 10px;color:var(--mut);font-size:15px}
+:root[data-theme=dark] .ct{fill:#4b525d}:root[data-theme=dark] .cl3{fill:#3b414a}:root[data-theme=dark] .cr3{fill:#717a87}:root[data-theme=dark] .sheet .ct{fill:#c9ced6}:root[data-theme=dark] .sheet .cl3{fill:#a4abb6}:root[data-theme=dark] .sheet .cr3{fill:#8d949e}
